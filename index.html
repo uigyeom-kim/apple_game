@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍎 사과 게임</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #a8e6cf, #dcedc8);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .game-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .sidebar {
+            width: 120px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: sticky;
+            top: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            font-size: 2.5em;
+            color: #2e7d32;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .game-info {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .timer-gauge {
+            width: 80px;
+            height: 600px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 40px;
+            padding: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 3px solid #4caf50;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .timer-gauge-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 35px;
+            background: #e0e0e0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .timer-gauge-fill {
+            width: 100%;
+            background: linear-gradient(to top, #ff5722 0%, #ff9800 25%, #ffc107 50%, #8bc34a 75%, #4caf50 100%);
+            position: absolute;
+            bottom: 0;
+            border-radius: 35px;
+            transition: height 1s ease-out;
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #333;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+            z-index: 10;
+        }
+
+        .timer-label {
+            text-align: center;
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .info-item {
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2e7d32;
+        }
+
+        .game-container {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border: 3px solid #4caf50;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(15, 50px);
+            grid-template-rows: repeat(8, 50px);
+            gap: 3px;
+            background: #81c784;
+            padding: 15px;
+            border-radius: 15px;
+            position: relative;
+        }
+
+        .apple {
+            width: 50px;
+            height: 50px;
+            background-image: url('apple.svg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2em;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: all 0.2s ease;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .apple:hover {
+            transform: scale(1.1);
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4)) brightness(1.1);
+        }
+
+        .apple.selected {
+            filter: drop-shadow(0 0 8px #ffeb3b) drop-shadow(0 0 16px rgba(255, 235, 59, 0.7)) brightness(1.2);
+            transform: scale(1.05);
+        }
+
+        .apple.removed {
+            opacity: 0;
+            transform: scale(0);
+            pointer-events: none;
+        }
+
+        .selection-box {
+            position: absolute;
+            border: 3px solid #333;
+            background: rgba(0, 0, 0, 0.1);
+            pointer-events: none;
+            z-index: 10;
+            display: none;
+        }
+
+        .status {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .status.success {
+            color: #4caf50;
+        }
+
+        .status.error {
+            color: #f44336;
+        }
+
+        .instructions {
+            max-width: 600px;
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 15px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .game-over-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .restart-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.2s ease;
+        }
+
+        .restart-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        /* 인트로 화면 스타일 */
+        .intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #a8e6cf, #dcedc8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .intro-container {
+            background: rgba(255,255,255,0.95);
+            border: 8px solid #4caf50;
+            border-radius: 30px;
+            padding: 60px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            max-width: 800px;
+            width: 90%;
+            position: relative;
+            background-image: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(255,255,255,0.1) 10px,
+                rgba(255,255,255,0.1) 20px
+            );
+        }
+
+        .intro-background-character {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.5;
+            z-index: -1;
+            pointer-events: none;
+            width: 400px;
+            height: 400px;
+            background-image: url('data:image/svg+xml;base64,PHN2ZWlnaHQ9IjQwMCIgdmlld0JveD0iMCAwIDQwMCA0MDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjwhLS0g7IKs6rO8IOy9kOumre2EsCDsnbTrr7jsp4Ag7J6Q65Oc7ZiV7LyA7ZW07KO4IC0tPgo8ZGVmcz4KICA8cmFkaWFsR3JhZGllbnQgaWQ9ImFwcGxlR3JhZGllbnQiIGN4PSIwLjMiIGN5PSIwLjMiIHI9IjAuOCI+CiAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjRkY2QjZCIi8+CiAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNFNTM5MzUiLz4KICA8L3JhZGlhbEdyYWRpZW50Pgo8L2RlZnM+Cgo8IS0tIOyckceCrCDrqLjsnbQgLS0+CjxjaXJjbGUgY3g9IjIwMCIgY3k9IjIwMCIgcj0iMTIwIiBmaWxsPSJ1cmwoI2FwcGxlR3JhZGllbnQpIi8+Cgo8IS0tIOy9peyggOq3gCAtLT4KPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjE1MCIgcng9IjE1IiByeT0iMzAiIGZpbGw9IiM4QkMzNEEiIHRyYW5zZm9ybT0icm90YXRlKC0yMCAyMDAgMTUwKSIvPgo8IS0tIOykhOq4sCAtLT4KPHJlY3QgeD0iMTk1IiB5PSIxMzAiIHdpZHRoPSIxMCIgaGVpZ2h0PSIyNSIgZmlsbD0iIzc5NTU0OCIvPgoKPCEtLSDrjojsnYwgLS0+CjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE4MCIgcj0iMTAiIGZpbGw9IndoaXRlIi8+CjxjaXJjbGUgY3g9IjE4MCIgY3k9IjE4MCIgcj0iNiIgZmlsbD0iIzMzMyIvPgo8Y2lyY2xlIGN4PSIyMjAiIGN5PSIxODAiIHI9IjEwIiBmaWxsPSJ3aGl0ZSIvPgo8Y2lyY2xlIGN4PSIyMjAiIGN5PSIxODAiIHI9IjYiIGZpbGw9IiMzMzMiLz4KCjwhLS0g7IiY7JW854usIC0tPgo8cGF0aCBkPSJNMTcwIDIwMCBRMTcwIDIwNSAxNzUgMjA1IEgxODUgUTE5MCAyMDUgMTkwIDIwMCBRMTkwIDE5NSAxODUgMTk1IEgxNzUgUTE3MCAyMDAgMTcwIDIwMCIgZmlsbD0iIzMzMyIvPgo8cGF0aCBkPSJNMjEwIDIwMCBRMjEwIDIwNSAyMTUgMjA1IEgyMjUgUTIzMCAyMDUgMjMwIDIwMCBRMjMwIDE5NSAyMjUgMTk1IEgyMTUgUTIxMCAyMDAgMjEwIDIwMCIgZmlsbD0iIzMzMyIvPgoKPCEtLSA7Iizsp4Ag7J6F66GcIC0tPgo8cGF0aCBkPSJNMTcwIDIzMCBRMjAwIDI1MCAyMzAgMjMwIEwyMjUgMjM1IFEyMDAgMjUwIDE3NSAyMzUgWiIgZmlsbD0iIzMzMyIvPgo8cGF0aCBkPSJNMTc1IDIzNSBRMjAwIDI0NSAyMjUgMjM1IiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIGZpbGw9Im5vbmUiLz4KCjwhLS0g7YWM7IOJIOyvuOy5lCAtLT4KPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjI5MCIgcng9IjMwIiByeT0iMTUiIGZpbGw9IiM0NDQ0NzciLz4KPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjI5MCIgcng9IjIwIiByeT0iOCIgZmlsbD0iIzMzMzY2NiIvPgoKPCEtLSDtjJXslYQg7JeF6rKwIC0tPgo8Y2lyY2xlIGN4PSIxNzAiIGN5PSIxNzAiIHI9IjE1IiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC42IiBmaWx0ZXI9ImJsdXIoMnB4KSIvPgo8L3N2Zz4=');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .intro-gemini-image {
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            opacity: 0.5;
+            z-index: -1;
+            pointer-events: none;
+            max-width: 300px;
+            max-height: 300px;
+            object-fit: contain;
+        }
+
+        .game-title {
+            font-size: 2em;
+            color: #ff6b35;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .game-subtitle {
+            font-size: 4em;
+            color: #4caf50;
+            margin-bottom: 40px;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.1);
+            background: linear-gradient(45deg, #ff6b35, #4caf50);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .play-button {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #ff5722, #d32f2f);
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 1.8em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            position: relative;
+            margin: 20px;
+        }
+
+        .play-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+            background: linear-gradient(135deg, #ff6b35, #e64a19);
+        }
+
+        .play-button::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            right: -5px;
+            bottom: -5px;
+            background: linear-gradient(45deg, #7cb342, #4caf50);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        .demo-apples {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .demo-apple {
+            width: 60px;
+            height: 60px;
+            background-image: url('apple.svg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.4em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .demo-apple:nth-child(odd) {
+            animation-delay: -1.5s;
+        }
+
+        .demo-apple:nth-child(3n) {
+            animation-delay: -3s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .intro-footer {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .reset-button {
+            background: #4caf50;
+            color: white;
+            border: 2px solid white;
+            padding: 10px 20px;
+            border-radius: 15px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .reset-button:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .intro-options {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 게임 화면 Reset 버튼 */
+        .game-reset-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+            z-index: 100;
+        }
+
+        .game-reset-button:hover {
+            background: #d32f2f;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(244, 67, 54, 0.4);
+        }
+
+        .main-game {
+            position: relative;
+        }
+
+        /* 게임 화면 사과 캐릭터 */
+        .game-apple-character {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 100px;
+            height: 100px;
+            z-index: 50;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+            animation: characterFloat 4s ease-in-out infinite;
+        }
+
+        @keyframes characterFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* 게임 화면 인트로 버튼 */
+        .game-intro-button {
+            position: absolute;
+            top: 20px;
+            right: 140px;
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+            z-index: 100;
+        }
+
+        .game-intro-button:hover {
+            background: #1976d2;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(33, 150, 243, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <!-- 배경음악 -->
+    <audio id="bgm" loop preload="auto">
+        <source src="질주.mp3" type="audio/mpeg">
+        브라우저가 오디오를 지원하지 않습니다.
+    </audio>
+
+    <!-- 효과음 -->
+    <audio id="successSound" preload="auto">
+        <source src="bubble-pop-06-351337.mp3" type="audio/mpeg">
+        <source src="bubble-pop-06-351337.wav" type="audio/wav">
+        브라우저가 오디오를 지원하지 않습니다.
+    </audio>
+
+    <!-- 인트로 화면 -->
+    <div class="intro-screen" id="introScreen">
+        <div class="intro-container">
+            <div class="intro-background-character"></div>
+            <img src="Gemini_Generated_Image_w86zqrw86zqrw86z.png" alt="게임 이미지" class="intro-gemini-image">
+            <div class="game-title">1.1.5ver</div>
+            <div class="game-subtitle">사과 게임</div>
+            
+            <button class="play-button" onclick="startGame()">Play</button>
+            
+            <div class="demo-apples">
+                <div class="demo-apple">5</div>
+                <div class="demo-apple">7</div>
+                <div class="demo-apple">6</div>
+                <div class="demo-apple">8</div>
+                <div class="demo-apple">3</div>
+                <div class="demo-apple">2</div>
+                <div class="demo-apple">9</div>
+                <div class="demo-apple">1</div>
+                <div class="demo-apple">4</div>
+            </div>
+            
+            <div class="intro-footer">
+                <div class="intro-options">
+                    <label>
+                        <input type="checkbox" checked> Light Colors
+                    </label>
+                    <label>
+                        <input type="checkbox" checked id="bgmToggle"> ✓ BGM
+                    </label>
+                    <div>🎵 ——————</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 메인 게임 화면 -->
+    <div class="main-game" id="mainGame">
+        <img src="Gemini_Generated_Image_w86zqrw86zqrw86z.png" alt="사과 캐릭터" class="game-apple-character">
+        <button class="game-intro-button" onclick="goToIntro()">🏠 로비</button>
+        <button class="game-reset-button" onclick="resetGame()">🔄 리셋</button>
+        <div class="header">
+            <h1 class="title">🍎 사과 게임</h1>
+        </div>
+
+    <div class="main-container">
+        <div class="game-content">
+            <div class="game-info">
+                <div class="info-item">
+                    <div class="info-label">점수</div>
+                    <div class="info-value" id="score">0</div>
+                </div>
+            </div>
+
+            <div class="game-container">
+                <div class="game-board" id="gameBoard">
+                    <div class="selection-box" id="selectionBox"></div>
+                </div>
+                <div class="status" id="status">마우스로 드래그하여 사과를 선택하세요!</div>
+            </div>
+
+            <div class="instructions">
+                🎯 <strong>목표:</strong> 사과 숫자의 합이 10이 되도록 선택<br>
+                🖱️ <strong>조작법:</strong> 마우스로 드래그하여 사과 선택<br>
+                ⭐ <strong>점수 규칙:</strong> 선택한 사과 개수 = 점수 (예: 3개로 합 10 → 3점)<br>
+                ⏰ <strong>종료조건:</strong> 2분이 지나면 종료되고 점수를 공개
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="timer-label">남은 시간</div>
+            <div class="timer-gauge">
+                <div class="timer-gauge-inner">
+                    <div class="timer-gauge-fill" id="timerGaugeFill"></div>
+                    <div class="timer-text" id="timerText">2:00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <div class="game-over-content">
+            <h2>🎉 게임 종료!</h2>
+            <p>최종 점수: <span id="finalScore">0</span>점</p>
+            <button class="restart-btn" onclick="restartGame()">다시 시작</button>
+        </div>
+    </div>
+
+    <script>
+        let gameBoard = [];
+        let selectedApples = [];
+        let score = 0;
+        let timeLeft = 120;
+        let gameTimer;
+        let isSelecting = false;
+        let startPos = { x: 0, y: 0 };
+        let currentPos = { x: 0, y: 0 };
+
+        // 게임 시작 (인트로에서 메인 게임으로 전환)
+        function startGame() {
+            document.getElementById('introScreen').classList.add('hidden');
+            document.getElementById('mainGame').classList.remove('hidden');
+            initGame();
+        }
+
+        // 게임 초기화
+        function initGame() {
+            gameBoard = [];
+            selectedApples = [];
+            score = 0;
+            timeLeft = 120;
+            
+            // 15x8 격자에 1-9 랜덤 숫자로 사과 생성
+            const boardElement = document.getElementById('gameBoard');
+            boardElement.innerHTML = '<div class="selection-box" id="selectionBox"></div>';
+            
+            for (let row = 0; row < 8; row++) {
+                gameBoard[row] = [];
+                for (let col = 0; col < 15; col++) {
+                    const number = Math.floor(Math.random() * 9) + 1;
+                    gameBoard[row][col] = {
+                        number: number,
+                        removed: false,
+                        id: `apple-${row}-${col}`
+                    };
+                    
+                    const apple = document.createElement('div');
+                    apple.className = 'apple';
+                    apple.textContent = number;
+                    apple.id = `apple-${row}-${col}`;
+                    apple.dataset.row = row;
+                    apple.dataset.col = col;
+                    boardElement.appendChild(apple);
+                }
+            }
+            
+            updateDisplay();
+            startTimer();
+            setupEventListeners();
+        }
+
+        // 이벤트 리스너 설정
+        function setupEventListeners() {
+            const boardElement = document.getElementById('gameBoard');
+            
+            boardElement.addEventListener('mousedown', startSelection);
+            boardElement.addEventListener('mousemove', updateSelection);
+            boardElement.addEventListener('mouseup', endSelection);
+            boardElement.addEventListener('mouseleave', endSelection);
+        }
+
+        // 선택 시작
+        function startSelection(e) {
+            if (e.target.classList.contains('apple') && !e.target.classList.contains('removed')) {
+                isSelecting = true;
+                const rect = document.getElementById('gameBoard').getBoundingClientRect();
+                startPos.x = e.clientX - rect.left;
+                startPos.y = e.clientY - rect.top;
+                currentPos.x = startPos.x;
+                currentPos.y = startPos.y;
+                
+                selectedApples = [];
+                clearSelection();
+                updateSelectionBox();
+                e.preventDefault();
+            }
+        }
+
+        // 선택 업데이트
+        function updateSelection(e) {
+            if (!isSelecting) return;
+            
+            const rect = document.getElementById('gameBoard').getBoundingClientRect();
+            currentPos.x = e.clientX - rect.left;
+            currentPos.y = e.clientY - rect.top;
+            
+            updateSelectionBox();
+            updateSelectedApples();
+        }
+
+        // 선택 종료
+        function endSelection(e) {
+            if (!isSelecting) return;
+            
+            isSelecting = false;
+            document.getElementById('selectionBox').style.display = 'none';
+            
+            const sum = calculateSum();
+            if (sum === 10 && selectedApples.length > 0) {
+                // 효과음 재생
+                playSuccessSound();
+                removeSelectedApples();
+                score += selectedApples.length;
+                document.getElementById('status').textContent = `성공! ${selectedApples.length}개로 합 10을 만들었습니다! (+${selectedApples.length}점)`;
+                document.getElementById('status').className = 'status success';
+            } else {
+                document.getElementById('status').textContent = sum === 0 ? '마우스로 드래그하여 사과를 선택하세요!' : `합이 ${sum}입니다. 10이 되도록 다시 선택해주세요.`;
+                document.getElementById('status').className = sum === 10 ? 'status' : 'status error';
+            }
+            
+            clearSelection();
+            updateDisplay();
+        }
+
+        // 선택 박스 업데이트
+        function updateSelectionBox() {
+            const selectionBox = document.getElementById('selectionBox');
+            const left = Math.min(startPos.x, currentPos.x);
+            const top = Math.min(startPos.y, currentPos.y);
+            const width = Math.abs(currentPos.x - startPos.x);
+            const height = Math.abs(currentPos.y - startPos.y);
+            
+            selectionBox.style.left = left + 'px';
+            selectionBox.style.top = top + 'px';
+            selectionBox.style.width = width + 'px';
+            selectionBox.style.height = height + 'px';
+            selectionBox.style.display = 'block';
+        }
+
+        // 선택된 사과 업데이트
+        function updateSelectedApples() {
+            const boardRect = document.getElementById('gameBoard').getBoundingClientRect();
+            const selectionLeft = Math.min(startPos.x, currentPos.x);
+            const selectionTop = Math.min(startPos.y, currentPos.y);
+            const selectionRight = Math.max(startPos.x, currentPos.x);
+            const selectionBottom = Math.max(startPos.y, currentPos.y);
+            
+            selectedApples = [];
+            clearSelection();
+            
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 15; col++) {
+                    if (gameBoard[row][col].removed) continue;
+                    
+                    const apple = document.getElementById(`apple-${row}-${col}`);
+                    const appleRect = apple.getBoundingClientRect();
+                    const appleLeft = appleRect.left - boardRect.left;
+                    const appleTop = appleRect.top - boardRect.top;
+                    const appleRight = appleLeft + appleRect.width;
+                    const appleBottom = appleTop + appleRect.height;
+                    
+                    // 선택 박스와 겹치는지 확인
+                    if (appleLeft < selectionRight && appleRight > selectionLeft &&
+                        appleTop < selectionBottom && appleBottom > selectionTop) {
+                        selectedApples.push({ row, col });
+                        apple.classList.add('selected');
+                    }
+                }
+            }
+        }
+
+        // 선택 해제
+        function clearSelection() {
+            document.querySelectorAll('.apple.selected').forEach(apple => {
+                apple.classList.remove('selected');
+            });
+        }
+
+        // 합계 계산
+        function calculateSum() {
+            return selectedApples.reduce((sum, pos) => {
+                return sum + gameBoard[pos.row][pos.col].number;
+            }, 0);
+        }
+
+        // 선택된 사과 제거
+        function removeSelectedApples() {
+            selectedApples.forEach(pos => {
+                gameBoard[pos.row][pos.col].removed = true;
+                const apple = document.getElementById(`apple-${pos.row}-${pos.col}`);
+                apple.classList.add('removed');
+            });
+        }
+
+        // 화면 업데이트
+        function updateDisplay() {
+            document.getElementById('score').textContent = score;
+        }
+
+        // 타이머 시작
+        function startTimer() {
+            updateTimerDisplay();
+            gameTimer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        // 타이머 표시 업데이트
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const timerText = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            // 텍스트 업데이트
+            document.getElementById('timerText').textContent = timerText;
+            
+            // 게이지 높이 업데이트 (120초 기준)
+            const percentage = (timeLeft / 120) * 100;
+            const gaugeFill = document.getElementById('timerGaugeFill');
+            gaugeFill.style.height = `${percentage}%`;
+            
+            // 시간에 따른 색상 변화
+            if (timeLeft <= 10) {
+                gaugeFill.style.background = '#ff5722'; // 빨간색 (위험)
+            } else if (timeLeft <= 20) {
+                gaugeFill.style.background = 'linear-gradient(to top, #ff5722 0%, #ff9800 100%)'; // 빨간색-주황색
+            } else if (timeLeft <= 30) {
+                gaugeFill.style.background = 'linear-gradient(to top, #ff9800 0%, #ffc107 100%)'; // 주황색-노란색
+            } else {
+                gaugeFill.style.background = 'linear-gradient(to top, #ff5722 0%, #ff9800 25%, #ffc107 50%, #8bc34a 75%, #4caf50 100%)'; // 전체 그라데이션
+            }
+        }
+
+        // 게임 종료
+        function endGame() {
+            clearInterval(gameTimer);
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').style.display = 'flex';
+        }
+
+        // 게임 재시작
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            clearInterval(gameTimer);
+            initGame();
+        }
+
+        // 인트로로 돌아가기
+        function goToIntro() {
+            document.getElementById('mainGame').classList.add('hidden');
+            document.getElementById('introScreen').classList.remove('hidden');
+            document.getElementById('gameOver').style.display = 'none';
+            clearInterval(gameTimer);
+        }
+
+        // 게임 리셋 (게임 화면에서 Reset 버튼)
+        function resetGame() {
+            // 타이머 정지
+            clearInterval(gameTimer);
+            
+            // 게임 상태 초기화
+            gameBoard = [];
+            selectedApples = [];
+            score = 0;
+            timeLeft = 120;
+            
+            // 게임 보드 클리어
+            const boardElement = document.getElementById('gameBoard');
+            boardElement.innerHTML = '<div class="selection-box" id="selectionBox"></div>';
+            
+            // 새로운 사과들 생성
+            for (let row = 0; row < 8; row++) {
+                gameBoard[row] = [];
+                for (let col = 0; col < 15; col++) {
+                    const number = Math.floor(Math.random() * 9) + 1;
+                    gameBoard[row][col] = {
+                        number: number,
+                        removed: false,
+                        id: `apple-${row}-${col}`
+                    };
+                    
+                    const apple = document.createElement('div');
+                    apple.className = 'apple';
+                    apple.textContent = number;
+                    apple.id = `apple-${row}-${col}`;
+                    apple.dataset.row = row;
+                    apple.dataset.col = col;
+                    boardElement.appendChild(apple);
+                }
+            }
+            
+            // UI 업데이트
+            updateDisplay();
+            document.getElementById('status').textContent = '마우스로 드래그하여 사과를 선택하세요!';
+            document.getElementById('status').className = 'status';
+            
+            // 이벤트 리스너 재설정
+            setupEventListeners();
+            
+            // 타이머 다시 시작
+            startTimer();
+        }
+
+        // 배경음악 관리
+        const bgmAudio = document.getElementById('bgm');
+        const bgmCheckbox = document.getElementById('bgmToggle');
+        let isBGMEnabled = true;
+
+        // 효과음 관리
+        const successAudio = document.getElementById('successSound');
+
+        // 성공 효과음 재생
+        function playSuccessSound() {
+            if (successAudio) {
+                successAudio.currentTime = 0; // 처음부터 재생
+                successAudio.volume = 0.7; // 볼륨 70%
+                successAudio.play().catch(e => console.log('효과음 재생 실패:', e));
+            }
+        }
+
+        // 음악 초기화 및 시작
+        function initBGM() {
+            bgmAudio.volume = 0.5; // 볼륨 50%로 설정
+            
+            // 사용자 상호작용 후 음악 재생 (브라우저 정책)
+            document.addEventListener('click', function startMusic() {
+                if (isBGMEnabled) {
+                    bgmAudio.play().catch(e => console.log('음악 재생 실패:', e));
+                }
+                document.removeEventListener('click', startMusic);
+            }, { once: true });
+        }
+
+        // BGM 토글 기능
+        function toggleBGM() {
+            isBGMEnabled = !isBGMEnabled;
+            if (isBGMEnabled) {
+                bgmAudio.play().catch(e => console.log('음악 재생 실패:', e));
+                bgmCheckbox.checked = true;
+            } else {
+                bgmAudio.pause();
+                bgmCheckbox.checked = false;
+            }
+        }
+
+        // BGM 체크박스 이벤트 리스너
+        bgmCheckbox.addEventListener('change', function() {
+            isBGMEnabled = this.checked;
+            if (isBGMEnabled) {
+                bgmAudio.play().catch(e => console.log('음악 재생 실패:', e));
+            } else {
+                bgmAudio.pause();
+            }
+        });
+
+        // 페이지 로드 시 설정
+        document.getElementById('mainGame').classList.add('hidden');
+        initBGM();
+    </script>
+</body>
+</html>
